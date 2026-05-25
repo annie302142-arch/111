@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlowBot | 簡約美妝客服智能管理系統 (獨立免安裝版)</title>
+  
+  <!-- Lux Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN for styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    // Tailwind Config
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ["'Playfair Display'", "'Noto Sans TC'", "serif"],
+            sans: ["'Inter'", "'Noto Sans TC'", "sans-serif"],
+          },
+          colors: {
+            gold: {
+              50: '#FCFAF7',
+              100: '#F6EFE5',
+              200: '#EADBC8',
+              500: '#C5A880',
+              600: '#A88B63',
+              700: '#8E734E',
+            },
+            rose: {
+              50: '#FFF9F9',
+              100: '#FCEAE9',
+              200: '#F7D0CC',
+            },
+            charcoal: {
+              50: '#F9F9FB',
+              100: '#F0F0F2',
+              200: '#E5E5E5',
+              500: '#7A7A7A',
+              700: '#4A4A4A',
+              800: '#2C2C2C',
+              900: '#1E1E1E',
+              950: '#121212',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style type="text/css">
+    /* Global Styles & Animations */
+    body {
+      background-color: #F9F9FB;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #EADBC8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C5A880;
+    }
+
+    .luxury-title {
+      font-family: 'Playfair Display', 'Noto Sans TC', serif;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in-up {
+      animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes typingDot {
+      0%, 100% {
+        transform: translateY(0px);
+        opacity: 0.4;
+      }
+      50% {
+        transform: translateY(-4px);
+        opacity: 1;
+      }
+    }
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      background-color: #C5A880;
+      border-radius: 9999px;
+      display: inline-block;
+      animation: typingDot 1.4s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="overflow-hidden">
+
+  <!-- Mount target -->
+  <div id="root"></div>
+
+  <!-- React code -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef, createContext, useContext } = React;
+
+    // --- Mock Data ---
+    const initialFaqRules = [
+      {
+        id: "faq_1",
+        question: "敏感肌膚/泛紅/過敏推薦產品",
+        keywords: ["敏感", "過敏", "泛紅", "退紅", "癢", "舒緩", "溫和", "酒精"],
+        answer: "親愛的，我們的「積雪草極致修護精華」專為敏感與受損肌膚研發。採用 95% 高純度積雪草苷與玻尿酸，無添加酒精、人工香精與Paraben防腐劑，能有效舒緩退紅、深層修護肌膚屏障，敏感肌可安心使用喔！",
+        product: {
+          name: "積雪草極致修護精華",
+          price: "NT$1,880",
+          volume: "50ml",
+          image: "https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?q=80&w=400&auto=format&fit=crop",
+          desc: "速效舒緩退紅，強韌肌膚屏障"
+        }
+      },
+      {
+        id: "faq_2",
+        question: "乾燥/脫皮/強效保濕推薦",
+        keywords: ["乾燥", "脫皮", "保濕", "缺水", "乾性", "鎖水", "補水"],
+        answer: "針對乾燥或脫皮肌膚，推薦使用我們的皇牌「玫瑰玻尿酸深層鎖水乳」。內含頂級大馬士革玫瑰純露與三重分子玻尿酸，能瞬效補水並在肌膚表面形成微分子鎖水膜，長效滋潤 24 小時，改善乾燥粗糙！",
+        product: {
+          name: "玫瑰玻尿酸深層鎖水乳",
+          price: "NT$1,600",
+          volume: "100ml",
+          image: "https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=400&auto=format&fit=crop",
+          desc: "深層補水，肌膚如玫瑰般彈潤透亮"
+        }
+      },
+      {
+        id: "faq_3",
+        question: "抗老/皺紋/細紋推薦",
+        keywords: ["抗老", "皺紋", "細紋", "緊緻", "胜肽", "眼霜", "鬆弛", "老"],
+        answer: "想要對抗肌膚老化與細紋，首推「黃金緊緻胜肽眼霜」與精華系列。蘊含五胜肽與六胜肽科技，協同金箔微粒導入，能精準淡化眼周與嘴角細紋、提升輪廓緊緻度，讓肌膚重回澎彈年輕狀態！",
+        product: {
+          name: "黃金緊緻胜肽眼霜",
+          price: "NT$2,400",
+          volume: "20ml",
+          image: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=400&auto=format&fit=crop",
+          desc: "黃金胜肽科技，撫平眼周歲月痕跡"
+        }
+      },
+      {
+        id: "faq_4",
+        question: "出貨時間/多久能收到包裹",
+        keywords: ["出貨", "寄出", "出貨進度", "多久收到", "快遞", "物流", "超商", "運送"],
+        answer: "您好！在您完成訂單付款後，我們將於 1-2 個工作天內為您出貨（週末與國定假日暫停出貨）。出貨後：\n- 宅配物流：約 1-2 天送達。\n- 超商取貨：約 2-3 天送達門市。\n屆時系統會以簡訊及 Email 發送配送單號，方便您即時查詢進度喔！"
+      },
+      {
+        id: "faq_5",
+        question: "退換貨政策/退換貨方式",
+        keywords: ["退貨", "換貨", "退換貨", "退款", "不合適", "鑑賞期", "七天"],
+        answer: "GlowBot 提供完善的售後服務。根據消保法規定，我們提供「七天鑑賞期」（非試用期）。自您收到商品的隔日起算七天內，在「商品未拆封、保持全新完整包裝」的前提下，皆可申請退換貨。若收到瑕疵或錯誤商品，退換貨運費將由我們全額負擔，請您放心！"
+      }
+    ];
+
+    const initialSessions = [
+      {
+        id: "session_1",
+        name: "王莉雅 Amber",
+        avatarColor: "from-rose-200 to-rose-300",
+        unreadCount: 1,
+        skinType: "敏感乾性肌 (Dry & Sensitive)",
+        skinConcern: "容易泛紅、乾燥脫皮",
+        notes: "顧客對防腐劑較敏感，偏好無香料、純植萃配方。已推薦「積雪草極致修護精華」，顧客表示很有興趣。",
+        purchaseHistory: [
+          { id: "p1", date: "2026/05/10", item: "氨基酸溫和潔顏慕斯", price: "NT$680", image: "https://images.unsplash.com/photo-1556228720-195a672e8a03?q=80&w=100&auto=format&fit=crop" }
+        ],
+        messages: [
+          { id: "m1", sender: "customer", text: "哈囉！我前幾天買了潔顏慕斯，想問一下我皮膚很容易泛紅，適合用你們家的精華液嗎？", timestamp: "上午 10:20" },
+          { id: "m2", sender: "bot", text: "您好莉雅！很高興為您服務。如果是敏感乾性肌且容易泛紅，極力推薦我們的「積雪草極致修護精華」，它不含酒精及人工香精，能有效舒緩退紅、深層修護肌膚障壁喔！", timestamp: "上午 10:21" },
+          {
+            id: "m3",
+            sender: "bot",
+            type: "product",
+            product: {
+              name: "積雪草極致修護精華",
+              price: "NT$1,880",
+              volume: "50ml",
+              image: "https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?q=80&w=400&auto=format&fit=crop",
+              desc: "速效舒緩退紅，強韌肌膚屏障"
+            },
+            timestamp: "上午 10:21"
+          },
+          { id: "m4", sender: "customer", text: "哇，這張產品卡片看起來好美！這款精華液質地會很黏嗎？因為現在天氣開始變熱了。", timestamp: "上午 10:24" }
+        ]
+      },
+      {
+        id: "session_2",
+        name: "陳雅婷 Tiffany",
+        avatarColor: "from-amber-200 to-amber-300",
+        unreadCount: 0,
+        skinType: "混合偏油肌 (Combo Oily)",
+        skinConcern: "T字部位出油、毛孔、偶發痘痘",
+        notes: "不喜歡黏膩感，喜歡清爽水狀質地。有詢問是否有控油或清爽型乳液。",
+        purchaseHistory: [
+          { id: "p2", date: "2026/04/20", item: "金縷梅控油平衡化妝水", price: "NT$850", image: "https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=100&auto=format&fit=crop" }
+        ],
+        messages: [
+          { id: "m5", sender: "customer", text: "你好，我想請問有沒有適合夏天、擦起來很清爽的控油乳液？我的T字部位非常容易出油脫妝。", timestamp: "昨日" },
+          { id: "m6", sender: "agent", text: "雅婷您好！針對您的混合偏油肌，非常推薦您試試我們的「金縷梅控油平衡化妝水」搭配「極光清爽平衡乳」，控油補水一次到位。化妝水您上次有購買，如果想要乳液，可以使用我們的清爽平衡乳喔！", timestamp: "昨日" },
+          { id: "m7", sender: "customer", text: "好的，那我知道了！我先去官網看看介紹，謝謝您！", timestamp: "昨日" }
+        ]
+      },
+      {
+        id: "session_3",
+        name: "李雨軒 Sherry",
+        avatarColor: "from-slate-300 to-slate-450",
+        unreadCount: 0,
+        skinType: "熟齡乾性肌 (Mature & Dry)",
+        skinConcern: "眼周細紋、肌膚緊繃、暗沈",
+        notes: "VIP 會員，非常注重服務細節。偏好抗老抗皺胜肽系列。",
+        purchaseHistory: [
+          { id: "p3", date: "2026/05/01", item: "黃金緊緻胜肽眼霜", price: "NT$2,400", image: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=100&auto=format&fit=crop" },
+          { id: "p4", date: "2026/05/01", item: "玫瑰玻尿酸深層鎖水乳", price: "NT$1,600", image: "https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=100&auto=format&fit=crop" }
+        ],
+        messages: [
+          { id: "m8", sender: "customer", text: "請問我上週買的眼霜和鎖水乳，裡面說週年慶滿額贈品「珍珠光感保濕面膜 (3入)」怎麼沒有在包裹裡？", timestamp: "5月22日" },
+          { id: "m9", sender: "bot", text: "您好雨軒！很抱歉造成您的困擾。由於週年慶滿額贈品的面膜非常受歡迎，首批已贈送完畢，目前為缺貨預購狀態。我們預計將在下週二（6/2）為您以獨立包裹掛號補寄出，寄出時會發送簡訊及單號通知您。再次為延遲向您致歉，非常感謝您的體諒！", timestamp: "5月22日" },
+          { id: "m10", sender: "customer", text: "好的，原來是缺貨補寄，那我知道了，辛苦你們了！期待收到面膜。", timestamp: "5月22日" }
+        ]
+      }
+    ];
+
+    const quickReplyTags = [
+      "敏感肌推薦",
+      "乾燥脫皮怎麼辦",
+      "抗老抗皺新品",
+      "查詢出貨進度",
+      "如何申請退換貨",
+      "我想聯絡真人客服"
+    ];
+
+    // --- Context & State Provider ---
+    const AppContext = createContext();
+
+    const AppProvider = ({ children }) => {
+      const [activeTab, setActiveTab] = useState('chat');
+      const [isCustomerMode, setIsCustomerMode] = useState(false);
+      const [sessions, setSessions] = useState(initialSessions);
+      const [selectedSessionId, setSelectedSessionId] = useState(initialSessions[0]?.id || '');
+      const [faqRules, setFaqRules] = useState(initialFaqRules);
+      const [typingSessions, setTypingSessions] = useState({});
+
+      const activeSession = sessions.find(s => s.id === selectedSessionId) || sessions[0];
+
+      const getFormattedTime = () => {
+        const now = new Date();
+        let hours = now.getHours();
+        const minutes = now.getMinutes().toString().padStart(2, '0');
+        const ampm = hours >= 12 ? '下午' : '上午';
+        hours = hours % 12;
+        hours = hours ? hours : 12;
+        return `${ampm} ${hours}:${minutes}`;
+      };
+
+      const sendAgentMessage = (text) => {
+        if (!text.trim() || !selectedSessionId) return;
+        const newMsg = {
+          id: `m_agent_${Date.now()}`,
+          sender: 'agent',
+          text: text,
+          timestamp: getFormattedTime()
+        };
+        setSessions(prev => prev.map(s => {
+          if (s.id === selectedSessionId) {
+            return {
+              ...s,
+              lastMessage: text,
+              unreadCount: 0,
+              messages: [...s.messages, newMsg]
+            };
+          }
+          return s;
+        }));
+      };
+
+      const sendCustomerMessage = (sessionId, text) => {
+        if (!text.trim()) return;
+        const newMsg = {
+          id: `m_cust_${Date.now()}`,
+          sender: 'customer',
+          text: text,
+          timestamp: getFormattedTime()
+        };
+        setSessions(prev => prev.map(s => {
+          if (s.id === sessionId) {
+            return { ...s, messages: [...s.messages, newMsg] };
+          }
+          return s;
+        }));
+
+        setTypingSessions(prev => ({ ...prev, [sessionId]: true }));
+
+        const normalizedInput = text.toLowerCase();
+        let matchedRule = null;
+        for (const rule of faqRules) {
+          const match = rule.keywords.some(kw => normalizedInput.includes(kw.toLowerCase()));
+          if (match) {
+            matchedRule = rule;
+            break;
+          }
+        }
+
+        setTimeout(() => {
+          setTypingSessions(prev => ({ ...prev, [sessionId]: false }));
+          const replyTime = getFormattedTime();
+          const botMessages = [];
+
+          if (matchedRule) {
+            botMessages.push({
+              id: `m_bot_text_${Date.now()}`,
+              sender: 'bot',
+              text: matchedRule.answer,
+              timestamp: replyTime
+            });
+            if (matchedRule.product) {
+              botMessages.push({
+                id: `m_bot_prod_${Date.now() + 1}`,
+                sender: 'bot',
+                type: 'product',
+                product: matchedRule.product,
+                timestamp: replyTime
+              });
+            }
+          } else {
+            botMessages.push({
+              id: `m_bot_fallback_${Date.now()}`,
+              sender: 'bot',
+              text: `親愛的，我們收到您的訊息囉！✨ 關於「${text}」的諮詢，我們的智能助理正在為您快馬加鞭準備回覆。或者您可以點擊對話框下方的快捷推薦標籤，即時查詢最暢銷的敏感肌修護、抗老眼霜、物流配送或退換貨說明唷！💖`,
+              timestamp: replyTime
+            });
+          }
+
+          setSessions(prev => prev.map(s => {
+            if (s.id === sessionId) {
+              const isCurrent = s.id === selectedSessionId && !isCustomerMode;
+              return {
+                ...s,
+                lastMessage: botMessages[botMessages.length - 1].text || `[推薦商品] ${botMessages[botMessages.length - 1].product.name}`,
+                unreadCount: isCurrent ? 0 : s.unreadCount + botMessages.length,
+                messages: [...s.messages, ...botMessages]
+              };
+            }
+            return s;
+          }));
+        }, 1200);
+      };
+
+      const addFaqRule = (newRule) => {
+        const rule = { ...newRule, id: `faq_${Date.now()}` };
+        setFaqRules(prev => [...prev, rule]);
+      };
+
+      const deleteFaqRule = (id) => {
+        setFaqRules(prev => prev.filter(r => r.id !== id));
+      };
+
+      const updateFaqRule = (id, fields) => {
+        setFaqRules(prev => prev.map(r => r.id === id ? { ...r, ...fields } : r));
+      };
+
+      const updateCustomerNotes = (sessionId, newNotes) => {
+        setSessions(prev => prev.map(s => s.id === sessionId ? { ...s, notes: newNotes } : s));
+      };
+
+      useEffect(() => {
+        if (selectedSessionId && !isCustomerMode) {
+          setSessions(prev => prev.map(s => s.id === selectedSessionId ? { ...s, unreadCount: 0 } : s));
+        }
+      }, [selectedSessionId, isCustomerMode]);
+
+      return (
+        <AppContext.Provider value={{
+          activeTab, setActiveTab,
+          isCustomerMode, setIsCustomerMode,
+          sessions, selectedSessionId, setSelectedSessionId, activeSession,
+          faqRules, typingSessions,
+          sendAgentMessage, sendCustomerMessage,
+          addFaqRule, deleteFaqRule, updateFaqRule, updateCustomerNotes
+        }}>
+          {children}
+        </AppContext.Provider>
+      );
+    };
+
+    // --- Icons component mapper to prevent external font issues ---
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      // Small fast inline SVG parser for Lucide Icons
+      const icons = {
+        MessageSquare: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+        HelpCircle: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+        BarChart2: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+        Sparkles: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707-.707M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>,
+        ChevronRight: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>,
+        ArrowLeft: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>,
+        Send: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+        Bell: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>,
+        Globe: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+        Search: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+        ShieldCheck: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 11 13 15 9"/></svg>,
+        User: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        Tag: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>,
+        ShoppingBag: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
+        FileText: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+        Save: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+        Plus: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+        Trash2: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+        Edit: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+        Check: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>,
+        AlertCircle: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+        Smile: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>,
+        Clock: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+        Cpu: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>,
+        TrendingUp: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polygon points="17 6 23 6 23 12"/></svg>,
+        Compass: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>,
+        ArrowUpRight: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>,
+        ArrowDownRight: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="7" y1="7" x2="17" y2="17"/><polyline points="17 7 17 17 7 17"/></svg>,
+        Paperclip: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>,
+        CheckCheck: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 6L8.5 14.5 5 11M22 6l-8.5 8.5L10 11"/></svg>,
+        Zap: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      };
+      return icons[name] || <span className="text-[9px] font-bold">●</span>;
+    };
+
+    // --- Sidebar component ---
+    const Sidebar = () => {
+      const { activeTab, setActiveTab, isCustomerMode, setIsCustomerMode, sessions } = useContext(AppContext);
+      const [agentStatus, setAgentStatus] = useState('online');
+      const totalUnread = sessions.reduce((acc, s) => acc + (s.unreadCount || 0), 0);
+
+      const menuItems = [
+        { id: 'chat', name: '即時客服對話', icon: 'MessageSquare', badge: totalUnread },
+        { id: 'faq', name: '自動回覆管理', icon: 'HelpCircle' },
+        { id: 'analytics', name: '數據分析儀表板', icon: 'BarChart2' }
+      ];
+
+      return (
+        <aside className="w-[260px] border-r border-gold-200/40 h-screen flex flex-col justify-between p-6 glass-panel shrink-0 z-10">
+          <div className="flex flex-col gap-8">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-400 to-rose-300 flex items-center justify-center shadow-md animate-pulse">
+                <Icon name="Sparkles" className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h1 className="luxury-title text-base font-bold tracking-wider leading-none">GLOWBOT</h1>
+                <span className="text-[10px] tracking-[0.2em] font-semibold text-amber-700/60 uppercase">Beauty AI Service</span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-gradient-to-tr from-gold-50 to-rose-100/30 border border-gold-200/30 flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full border border-amber-600/20 bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center font-serif font-bold text-amber-800 text-sm">
+                  AM
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-charcoal-800">Alice Manager</span>
+                  <span className="text-[10px] text-slate-500">資深美妝諮詢師</span>
+                </div>
+              </div>
+
+              <div className="relative pt-1 border-t border-gold-200/30 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full inline-block ${agentStatus === 'online' ? 'bg-[#6E8B75]' : agentStatus === 'busy' ? 'bg-amber-500' : 'bg-slate-400'}`}></span>
+                  <span className="text-[11px] text-slate-600 font-medium">
+                    {agentStatus === 'online' ? '客服在線 (Online)' : agentStatus === 'busy' ? '忙碌中 (Busy)' : '已離線 (Offline)'}
+                  </span>
+                </div>
+                <select 
+                  value={agentStatus}
+                  onChange={(e) => setAgentStatus(e.target.value)}
+                  className="absolute inset-0 opacity-0 cursor-pointer w-full"
+                >
+                  <option value="online">在線</option>
+                  <option value="busy">忙碌</option>
+                  <option value="offline">離線</option>
+                </select>
+                <Icon name="ChevronRight" className="w-3 h-3 text-slate-400" />
+              </div>
+            </div>
+
+            <nav className="flex flex-col gap-1.5 pt-4">
+              <span className="text-[10px] font-bold text-amber-900/40 uppercase tracking-widest px-2 mb-1">功能選單</span>
+              {menuItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setIsCustomerMode(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-3 rounded-lg text-xs font-medium tracking-wide transition-all duration-300 ${
+                      isActive && !isCustomerMode
+                        ? 'bg-charcoal-900 text-white shadow-md'
+                        : 'text-slate-600 hover:bg-gold-100/50 hover:text-amber-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon name={item.icon} className={`w-4 h-4 ${isActive && !isCustomerMode ? 'text-amber-400' : 'text-slate-400'}`} />
+                      <span>{item.name}</span>
+                    </div>
+                    {item.badge > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-500 text-white animate-bounce">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="pt-6 border-t border-gold-200/30 flex flex-col gap-2.5">
+            <div className="text-center text-[10px] text-slate-400 px-1 font-medium">
+              想體驗顧客與 AI 聊天對話？
+            </div>
+            <button
+              onClick={() => setIsCustomerMode(!isCustomerMode)}
+              className={`w-full py-3 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border transition-all duration-300 shadow-md ${
+                isCustomerMode 
+                  ? 'bg-gradient-to-r from-rose-400 to-amber-300 text-white border-transparent shadow-lg shadow-rose-300/20'
+                  : 'bg-white text-amber-800 border-amber-500/20 hover:border-amber-500/40 hover:bg-rose-50/20'
+              }`}
+            >
+              <Icon name="Sparkles" className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
+              <span>{isCustomerMode ? '返回客服後台' : '體驗顧客對話模式'}</span>
+            </button>
+          </div>
+        </aside>
+      );
+    };
+
+    // --- Navbar component ---
+    const Navbar = () => {
+      const { activeTab, isCustomerMode } = useContext(AppContext);
+
+      return (
+        <header className="h-16 px-8 border-b border-gold-200/30 flex items-center justify-between glass-panel shrink-0 z-10">
+          <div className="flex items-center gap-2">
+            {isCustomerMode ? (
+              <div className="flex items-center gap-2">
+                <span className="luxury-title text-base font-bold text-amber-800">✨ 顧客體驗專區</span>
+                <span className="h-4 w-[1px] bg-slate-350"></span>
+                <span className="text-xs text-slate-500 font-medium">GlowBot 智能客服交互介面</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="luxury-title text-base font-bold">
+                  {activeTab === 'chat' ? '即時客服對話' : activeTab === 'faq' ? '自動回覆管理' : '數據分析儀表板'}
+                </span>
+                <span className="h-4 w-[1px] bg-slate-350"></span>
+                <span className="text-xs text-slate-500 font-medium">
+                  {activeTab === 'chat' ? 'Live Chat Workspace' : activeTab === 'faq' ? 'Auto-Response FAQ Manager' : 'Business Performance Analytics'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-6">
+            {!isCustomerMode && (
+              <div className="relative w-64 max-md:hidden">
+                <input 
+                  type="text" 
+                  placeholder="搜尋顧客、對話或問答規則..." 
+                  className="w-full bg-gold-100/40 text-xs text-slate-700 placeholder-slate-400 pl-8 pr-4 py-2 rounded-lg border border-gold-200/30 focus:outline-none focus:border-amber-500/50 focus:bg-white transition-all duration-300"
+                />
+                <Icon name="Search" className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 bg-[#6E8B75]/10 px-2.5 py-1 rounded-full border border-[#6E8B75]/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#6E8B75] animate-pulse"></span>
+              <span className="text-[10px] font-semibold text-[#6E8B75] uppercase tracking-wider">系統雲端連線</span>
+            </div>
+
+            <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+              <button className="p-2 rounded-lg text-slate-400 hover:text-amber-800 hover:bg-gold-100/40 transition-all duration-300 relative">
+                <Icon name="Bell" className="w-4 h-4" />
+                <span className="absolute w-1.5 h-1.5 rounded-full bg-rose-500 top-1.5 right-1.5"></span>
+              </button>
+              <button className="p-2 rounded-lg text-slate-400 hover:text-amber-800 hover:bg-gold-100/40 transition-all duration-300">
+                <Icon name="Globe" className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </header>
+      );
+    };
+
+    // --- Chat List component ---
+    const ChatList = () => {
+      const { sessions, selectedSessionId, setSelectedSessionId } = useContext(AppContext);
+
+      return (
+        <div className="w-[300px] border-r border-gold-200/25 h-full flex flex-col bg-white shrink-0">
+          <div className="p-4 border-b border-gold-200/25 flex items-center justify-between">
+            <h2 className="text-xs font-bold text-slate-800 tracking-wide flex items-center gap-1.5">
+              <Icon name="MessageSquare" className="w-4 h-4 text-amber-600/70" />
+              <span>即時對話清單</span>
+            </h2>
+            <span className="text-[10px] bg-amber-500/10 text-amber-800 px-2 py-0.5 rounded-full font-bold">
+              {sessions.length} 位顧客
+            </span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
+            {sessions.map((session) => {
+              const isActive = session.id === selectedSessionId;
+              const lastMsg = session.messages[session.messages.length - 1];
+              const lastText = lastMsg 
+                ? (lastMsg.type === 'product' ? `[推薦商品] ${lastMsg.product.name}` : lastMsg.text)
+                : '';
+
+              return (
+                <button
+                  key={session.id}
+                  onClick={() => setSelectedSessionId(session.id)}
+                  className={`w-full text-left p-3 rounded-xl transition-all duration-300 flex items-start gap-3 border ${
+                    isActive 
+                      ? 'bg-gold-100/40 border-amber-500/30 shadow-sm'
+                      : 'bg-transparent border-transparent hover:bg-slate-50'
+                  }`}
+                >
+                  <div className={`w-10 h-10 rounded-full bg-gradient-to-tr ${session.avatarColor} flex items-center justify-center font-bold font-serif text-white text-sm shadow-inner shrink-0`}>
+                    {session.name.charAt(0)}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-xs font-bold text-charcoal-800 truncate">{session.name}</span>
+                      <span className="text-[9px] text-slate-400">{session.lastMessageTime || '10:24 AM'}</span>
+                    </div>
+
+                    <div className="flex items-center gap-1 mb-1">
+                      <span className="text-[8.5px] px-1.5 py-0.2 rounded-md font-semibold bg-rose-50 text-rose-700/80 border border-rose-100 truncate max-w-full">
+                        {session.skinType.split(' ')[0]}
+                      </span>
+                    </div>
+
+                    <p className={`text-[11px] truncate ${isActive ? 'text-amber-900 font-medium' : 'text-slate-500'}`}>
+                      {lastText}
+                    </p>
+                  </div>
+
+                  {session.unreadCount > 0 && (
+                    <div className="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[9px] font-bold shrink-0 self-center">
+                      {session.unreadCount}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    // --- Chat Window component ---
+    const ChatWindow = () => {
+      const { activeSession, sendAgentMessage, sendCustomerMessage, typingSessions, isCustomerMode } = useContext(AppContext);
+      const [inputVal, setInputVal] = useState('');
+      const messagesEndRef = useRef(null);
+      const isTyping = typingSessions[activeSession?.id] || false;
+
+      const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      };
+
+      useEffect(() => {
+        scrollToBottom();
+      }, [activeSession?.messages, isTyping]);
+
+      const handleSend = () => {
+        if (!inputVal.trim()) return;
+        if (isCustomerMode) {
+          sendCustomerMessage(activeSession.id, inputVal);
+        } else {
+          sendAgentMessage(inputVal);
+        }
+        setInputVal('');
+      };
+
+      const handleKeyPress = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSend();
+        }
+      };
+
+      return (
+        <div className={`flex-1 flex flex-col h-full bg-[#FAF9F7] ${isCustomerMode ? 'max-w-[680px] w-[95%] border border-[#EADBC8]/40 mx-auto rounded-2xl overflow-hidden shadow-2xl h-[75vh]' : ''}`}>
+          
+          <div className="p-4 bg-white border-b border-gold-200/25 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-full bg-gradient-to-tr ${activeSession.avatarColor} flex items-center justify-center font-bold text-white shadow-inner font-serif`}>
+                {activeSession.name.charAt(0)}
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-800">{activeSession.name}</span>
+                  {isCustomerMode ? (
+                    <span className="text-[9px] bg-rose-500 text-white font-bold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+                      <Icon name="Sparkles" className="w-2.5 h-2.5" /> GlowBot AI
+                    </span>
+                  ) : (
+                    <span className="text-[9px] bg-[#6E8B75]/15 text-[#6E8B75] font-semibold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+                      <Icon name="ShieldCheck" className="w-2.5 h-2.5" /> 已驗證顧客
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] text-slate-400">
+                  {isTyping ? '智能客服正在打字中...' : '系統連線中，對話已加密保護'}
+                </span>
+              </div>
+            </div>
+
+            <div className="text-[10px] text-slate-400 font-medium">
+              {isCustomerMode ? (
+                <span className="px-2.5 py-1 bg-amber-500/10 text-amber-800 rounded-full font-bold">顧客模擬視角</span>
+              ) : (
+                <span className="px-2.5 py-1 bg-charcoal-900/5 text-slate-600 rounded-full font-bold">客服回覆模式</span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+            <div className="text-center my-2">
+              <p className="text-[10px] text-slate-400 bg-white/60 px-3 py-1 rounded-full inline-block border border-slate-100 shadow-sm">
+                🛡️ GlowBot 保障您的隱私，所有敏感資訊均採端對端加密
+              </p>
+            </div>
+
+            {activeSession.messages.map((msg) => {
+              const isMe = isCustomerMode ? msg.sender === 'customer' : msg.sender === 'agent';
+
+              if (msg.type === 'product') {
+                return (
+                  <div key={msg.id} className="flex justify-start items-start gap-2.5 animate-fade-in-up">
+                    <div className="w-7 h-7 rounded-full bg-amber-600/10 flex items-center justify-center shrink-0">
+                      <Icon name="Sparkles" className="w-3.5 h-3.5 text-amber-600/70" />
+                    </div>
+                    <div className="max-w-[280px] rounded-2xl bg-white border border-gold-200/40 shadow-sm overflow-hidden flex flex-col transition-all duration-300 hover:shadow-md">
+                      <img src={msg.product.image} alt={msg.product.name} className="w-full h-32 object-cover" />
+                      <div className="p-3.5 flex flex-col gap-1 bg-gradient-to-b from-white to-gold-50">
+                        <span className="text-[10px] text-amber-800/80 font-bold uppercase tracking-wider">星級推薦商品</span>
+                        <h4 className="text-xs font-bold text-slate-800 leading-tight">{msg.product.name}</h4>
+                        <p className="text-[10.5px] text-slate-500 leading-relaxed line-clamp-2">{msg.product.desc}</p>
+                        <div className="flex items-center justify-between mt-2 pt-2 border-t border-gold-200/20">
+                          <span className="text-xs font-bold text-amber-900">{msg.product.price}</span>
+                          <span className="text-[9.5px] text-slate-400">{msg.product.volume}</span>
+                        </div>
+                        <button 
+                          onClick={() => alert(`已為您跳轉至商品「${msg.product.name}」的官網購買詳情頁！🛒`)}
+                          className="w-full mt-2.5 py-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white text-[10px] font-bold tracking-wider rounded-lg"
+                        >
+                          立即購買 / 領取試用包
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              const getBubbleStyle = () => {
+                if (msg.sender === 'customer') return 'bg-[#FFF8F8] border-[#FCEAE9] text-charcoal-800 rounded-tl-sm';
+                if (msg.sender === 'bot') return 'bg-gradient-to-tr from-gold-50 to-white border-gold-200/35 text-charcoal-800 rounded-tl-sm';
+                return 'bg-charcoal-900 text-white rounded-tr-sm';
+              };
+
+              return (
+                <div key={msg.id} className={`flex items-start gap-2.5 max-w-[75%] animate-fade-in-up ${isMe ? 'self-end flex-row-reverse' : 'self-start'}`}>
+                  {!isMe && (
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${msg.sender === 'bot' ? 'bg-amber-600/10 text-amber-700' : 'bg-[#FFF8F8] border border-rose-100 text-rose-600 font-bold text-[10px] font-serif'}`}>
+                      {msg.sender === 'bot' ? <Icon name="Sparkles" className="w-3.5 h-3.5" /> : activeSession.name.charAt(0)}
+                    </div>
+                  )}
+
+                  {isMe && msg.sender === 'agent' && (
+                    <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center shrink-0 text-[10px] font-semibold">CS</div>
+                  )}
+
+                  <div className="flex flex-col gap-1">
+                    <div className={`px-4 py-3 rounded-2xl border text-xs leading-relaxed whitespace-pre-line ${getBubbleStyle()}`}>
+                      {msg.text}
+                    </div>
+                    <span className={`text-[9px] text-slate-400 mt-0.5 ${isMe ? 'text-right' : 'text-left'}`}>
+                      {msg.timestamp}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+
+            {isTyping && (
+              <div className="flex justify-start items-start gap-2.5 animate-fade-in-up">
+                <div className="w-7 h-7 rounded-full bg-amber-600/10 text-amber-700 flex items-center justify-center shrink-0">
+                  <Icon name="Sparkles" className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '3s' }} />
+                </div>
+                <div className="px-4 py-3 rounded-2xl border bg-gradient-to-tr from-gold-50 to-white border-gold-200/30 flex items-center gap-1 shadow-sm">
+                  <span className="typing-dot"></span>
+                  <span className="typing-dot"></span>
+                  <span className="typing-dot"></span>
+                </div>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="px-6 py-2 bg-gradient-to-r from-[#FAF9F7] to-[#FFF8F8]/40 border-t border-gold-200/20 flex items-center gap-2 overflow-x-auto shrink-0 scrollbar-none">
+            <span className="text-[10px] text-slate-400 font-bold flex items-center gap-1 shrink-0">
+              <Icon name="Zap" className="w-3 h-3 text-amber-500 fill-amber-500" />
+              <span>{isCustomerMode ? '熱門提問：' : '模擬顧客：'}</span>
+            </span>
+            {quickReplyTags.map((tag, idx) => (
+              <button
+                key={idx}
+                onClick={() => {
+                  if (isCustomerMode) setInputVal(tag);
+                  else sendCustomerMessage(activeSession.id, tag);
+                }}
+                className="px-3 py-1.5 rounded-full text-[10.5px] font-semibold bg-white border border-gold-200/30 hover:border-amber-500/50 hover:bg-[#F6EFE5]/30 text-slate-600 hover:text-amber-800 transition-all shrink-0"
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-4 bg-white border-t border-gold-200/25 flex items-center gap-3 shrink-0">
+            <button className="p-2.5 rounded-xl hover:bg-slate-100 text-slate-400 transition-all">
+              <Icon name="Paperclip" className="w-4 h-4" />
+            </button>
+            
+            <div className="flex-1 relative">
+              <input
+                type="text"
+                value={inputVal}
+                onChange={(e) => setInputVal(e.target.value)}
+                onKeyDown={handleKeyPress}
+                placeholder={isCustomerMode ? "請輸入您的肌膚問題，或輸入如「泛紅、抗老、出貨」..." : "輸入您的回覆，以高級美妝顧問的身份向顧客說明..."}
+                className="w-full bg-gold-100/25 text-xs text-slate-800 placeholder-slate-400 pl-4 pr-10 py-3 rounded-xl border border-gold-200/30 focus:outline-none focus:border-amber-500/50 focus:bg-white transition-all duration-300"
+              />
+            </div>
+
+            <button
+              onClick={handleSend}
+              className="p-3 bg-charcoal-900 text-white hover:bg-amber-600 rounded-xl transition-all duration-300 flex items-center justify-center"
+            >
+              <Icon name="Send" className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+        </div>
+      );
+    };
+
+    // --- Customer CRM component ---
+    const CustomerCRM = () => {
+      const { activeSession, updateCustomerNotes } = useContext(AppContext);
+      const [notesVal, setNotesVal] = useState('');
+      const [saved, setSaved] = useState(false);
+
+      useEffect(() => {
+        if (activeSession) {
+          setNotesVal(activeSession.notes || '');
+          setSaved(false);
+        }
+      }, [activeSession]);
+
+      if (!activeSession) return null;
+
+      const handleSaveNotes = () => {
+        updateCustomerNotes(activeSession.id, notesVal);
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      };
+
+      return (
+        <div className="w-[280px] border-l border-gold-200/25 h-full flex flex-col bg-white shrink-0 overflow-y-auto">
+          <div className="p-4 border-b border-gold-200/25 bg-gradient-to-b from-gold-50 to-white">
+            <h3 className="text-[10px] font-bold text-slate-800 tracking-wider uppercase flex items-center gap-1.5 mb-3">
+              <Icon name="User" className="w-3.5 h-3.5 text-amber-700/60" />
+              <span>顧客美容檔案</span>
+            </h3>
+            
+            <div className="flex flex-col items-center text-center p-3 rounded-xl bg-white border border-gold-200/20 shadow-sm">
+              <div className={`w-14 h-14 rounded-full bg-gradient-to-tr ${activeSession.avatarColor} flex items-center justify-center font-bold text-white text-xl shadow-inner font-serif mb-2`}>
+                {activeSession.name.charAt(0)}
+              </div>
+              <h4 className="text-xs font-bold text-slate-800">{activeSession.name}</h4>
+              <span className="text-[10px] text-slate-400 mt-0.5">註冊會員：1年8個月</span>
+            </div>
+          </div>
+
+          <div className="p-4 border-b border-gold-200/25 flex flex-col gap-3">
+            <div>
+              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">檢測膚質</span>
+              <span className="text-[10.5px] px-2.5 py-0.5 rounded-full font-bold bg-rose-50 text-rose-800 border border-rose-100 inline-flex items-center gap-1">
+                <Icon name="Tag" className="w-3 h-3 text-rose-500/80" />
+                {activeSession.skinType}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">關注肌膚問題</span>
+              <div className="flex flex-wrap gap-1.5">
+                {activeSession.skinConcern.split('、').map((c, i) => (
+                  <span key={i} className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-amber-500/10 text-amber-900 border border-amber-500/10">
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 border-b border-gold-200/25 flex-1 min-h-[165px]">
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-2.5 inline-flex items-center gap-1">
+              <Icon name="ShoppingBag" className="w-3.5 h-3.5 text-amber-700/60" />
+              <span>歷史購買明細</span>
+            </span>
+            <div className="flex flex-col gap-2">
+              {activeSession.purchaseHistory.map((item) => (
+                <div key={item.id} className="p-2 rounded-lg border border-gold-200/15 bg-gold-50/50 flex items-center gap-2">
+                  <img src={item.image} alt={item.item} className="w-9 h-9 object-cover rounded border border-gold-200/20" />
+                  <div className="flex-1 min-w-0">
+                    <h5 className="text-[10px] font-bold text-slate-800 truncate">{item.item}</h5>
+                    <div className="flex items-center justify-between mt-0.5">
+                      <span className="text-[9.5px] text-amber-900 font-semibold">{item.price}</span>
+                      <span className="text-[8.5px] text-slate-450">{item.date}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-4 border-t border-gold-200/25 bg-gold-50/20 shrink-0">
+            <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block mb-2 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1">
+                <Icon name="FileText" className="w-3.5 h-3.5 text-amber-700/60" />
+                <span>對話備忘錄</span>
+              </span>
+              {saved && <span className="text-[9px] text-[#6E8B75] font-bold">已儲存</span>}
+            </span>
+            <textarea
+              value={notesVal}
+              onChange={(e) => setNotesVal(e.target.value)}
+              placeholder="填寫售後服務追蹤細節..."
+              className="w-full h-20 bg-white border border-gold-200/30 rounded-lg p-2 text-[11px] text-slate-700 focus:outline-none focus:border-amber-500/50 resize-none leading-relaxed transition-all"
+            />
+            <button
+              onClick={handleSaveNotes}
+              className="w-full mt-1.5 py-2 bg-charcoal-900 text-white text-[10px] font-bold tracking-wider rounded-lg flex items-center justify-center gap-1.5"
+            >
+              <Icon name="Save" className="w-3.5 h-3.5" />
+              <span>儲存備忘錄</span>
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    // --- FAQ Editor component ---
+    const FAQEditor = () => {
+      const { faqRules, addFaqRule, deleteFaqRule, updateFaqRule } = useContext(AppContext);
+      const [isAdding, setIsAdding] = useState(false);
+      const [editingId, setEditingId] = useState(null);
+      const [question, setQuestion] = useState('');
+      const [keywordsStr, setKeywordsStr] = useState('');
+      const [answer, setAnswer] = useState('');
+      const [bindProduct, setBindProduct] = useState('none');
+
+      const productOptions = {
+        cicada: {
+          name: "積雪草極致修護精華", price: "NT$1,880", volume: "50ml",
+          image: "https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?q=80&w=400&auto=format&fit=crop",
+          desc: "速效舒緩退紅，強韌肌膚屏障"
+        },
+        rose: {
+          name: "玫瑰玻尿酸深層鎖水乳", price: "NT$1,600", volume: "100ml",
+          image: "https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=400&auto=format&fit=crop",
+          desc: "深層補水，肌膚如玫瑰般彈潤透亮"
+        },
+        gold: {
+          name: "黃金緊緻胜肽眼霜", price: "NT$2,400", volume: "20ml",
+          image: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=400&auto=format&fit=crop",
+          desc: "黃金胜肽科技，撫平眼周歲月痕跡"
+        }
+      };
+
+      const handleOpenAdd = () => {
+        setQuestion(''); setKeywordsStr(''); setAnswer(''); setBindProduct('none'); setEditingId(null); setIsAdding(true);
+      };
+
+      const handleOpenEdit = (rule) => {
+        setQuestion(rule.question);
+        setKeywordsStr(rule.keywords.join(', '));
+        setAnswer(rule.answer);
+        let prodKey = 'none';
+        if (rule.product) {
+          if (rule.product.name.includes('積雪草')) prodKey = 'cicada';
+          else if (rule.product.name.includes('玫瑰')) prodKey = 'rose';
+          else if (rule.product.name.includes('黃金')) prodKey = 'gold';
+        }
+        setBindProduct(prodKey);
+        setEditingId(rule.id);
+        setIsAdding(true);
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!question.trim() || !answer.trim() || !keywordsStr.trim()) return;
+        const keywords = keywordsStr.split(',').map(k => k.trim()).filter(k => k.length > 0);
+        const product = bindProduct !== 'none' ? productOptions[bindProduct] : null;
+        const ruleData = { question, keywords, answer, product };
+
+        if (editingId) updateFaqRule(editingId, ruleData);
+        else addFaqRule(ruleData);
+
+        setIsAdding(false); setEditingId(null);
+      };
+
+      return (
+        <div className="flex flex-col gap-6 h-full max-w-[900px] mx-auto animate-fade-in-up">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-md font-bold text-slate-800 tracking-wide luxury-title">FAQ 自動回覆規則庫</h2>
+              <p className="text-xs text-slate-500 mt-1">編輯觸發詞與答詢內容，機器人將於前台即時連動答詢。</p>
+            </div>
+            {!isAdding && (
+              <button onClick={handleOpenAdd} className="px-4 py-2 bg-charcoal-900 text-white text-xs font-semibold rounded-lg hover:bg-gold-600 transition-all flex items-center gap-1.5">
+                <Icon name="Plus" /> <span>新增問答規則</span>
+              </button>
+            )}
+          </div>
+
+          {isAdding && (
+            <form onSubmit={handleSubmit} className="p-5 bg-white border border-gold-200/40 shadow-md rounded-xl animate-fade-in-up flex flex-col gap-3">
+              <div className="flex items-center justify-between border-b border-gold-200/20 pb-2">
+                <span className="text-xs font-bold text-slate-850 inline-flex items-center gap-1"><Icon name="Sparkles" /><span>{editingId ? '編輯自動回覆規則' : '新增自動回覆規則'}</span></span>
+                <button type="button" onClick={() => setIsAdding(false)} className="text-xs text-slate-400">取消</button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold text-slate-400">問答主題</label>
+                  <input type="text" required value={question} onChange={e => setQuestion(e.target.value)} placeholder="如：過敏膚質推薦..." className="bg-gold-50/50 border border-gold-200/30 text-xs px-3 py-2 rounded-lg" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold text-slate-400">關鍵字 (以逗號分隔)</label>
+                  <input type="text" required value={keywordsStr} onChange={e => setKeywordsStr(e.target.value)} placeholder="過敏, 敏感, 癢" className="bg-gold-50/50 border border-gold-200/30 text-xs px-3 py-2 rounded-lg" />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-400">回覆內容</label>
+                <textarea required rows={3} value={answer} onChange={e => setAnswer(e.target.value)} className="bg-gold-50/50 border border-gold-200/30 text-xs p-3 rounded-lg resize-none" placeholder="輸入回覆..." />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-400">綁定商品卡片 (可選)</label>
+                <select value={bindProduct} onChange={e => setBindProduct(e.target.value)} className="bg-gold-50/50 border border-gold-200/30 text-xs px-3 py-2.5 rounded-lg cursor-pointer">
+                  <option value="none">無推薦商品</option>
+                  <option value="cicada">積雪草極致修護精華 (敏感肌推薦)</option>
+                  <option value="rose">玫瑰玻尿酸深層鎖水乳 (乾燥肌推薦)</option>
+                  <option value="gold">黃金緊緻胜肽眼霜 (撫平細紋)</option>
+                </select>
+              </div>
+
+              <button type="submit" className="px-4 py-2 bg-[#1E1E1E] text-white hover:bg-gold-600 rounded-lg text-xs font-semibold self-end"><Icon name="Check" /> <span>儲存規則</span></button>
+            </form>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-6">
+            {faqRules.map((rule) => (
+              <div key={rule.id} className="glass-panel p-4.5 rounded-xl flex flex-col justify-between gap-3 group bg-white shadow-sm hover:shadow-md transition-all">
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-xs font-bold text-slate-800 inline-flex items-center gap-1"><Icon name="HelpCircle" /> {rule.question}</span>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => handleOpenEdit(rule)} className="p-1 text-slate-500 hover:bg-slate-100 rounded"><Icon name="Edit" className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => deleteFaqRule(rule.id)} className="p-1 text-rose-500 hover:bg-rose-50 rounded"><Icon name="Trash2" className="w-3.5 h-3.5" /></button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1 mt-1 mb-2">
+                    {rule.keywords.map((kw, i) => <span key={i} className="text-[9px] font-semibold px-2 py-0.2 rounded-full bg-slate-100 text-slate-500">{kw}</span>)}
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-100">{rule.answer}</p>
+                </div>
+
+                {rule.product ? (
+                  <div className="border-t border-slate-100 pt-2.5 flex items-center gap-2">
+                    <img src={rule.product.image} alt={rule.product.name} className="w-10 h-10 object-cover rounded border" />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[8px] bg-amber-500/10 text-amber-800 font-bold px-1 py-0.2 rounded inline-block">已綁定商品</span>
+                      <h5 className="text-[10px] font-bold text-slate-800 truncate mt-0.5">{rule.product.name}</h5>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="border-t border-dashed border-slate-100 pt-2 flex items-center gap-1 text-[9px] text-slate-400"><Icon name="AlertCircle" />僅文字回覆</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    // --- Analytics View component ---
+    const AnalyticsView = () => {
+      return (
+        <div className="flex flex-col gap-6 h-full max-w-[900px] mx-auto animate-fade-in-up">
+          <div>
+            <h2 className="text-md font-bold text-slate-800 tracking-wide luxury-title">品牌客服數據看板</h2>
+            <p className="text-xs text-slate-500 mt-1">即時統計機器人運作狀況與品牌顧客對話成效，助力美妝品牌銷售轉化。</p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { t: '累積對話總數', v: '1,248', d: '較上週成長 14.5%', i: 'BarChart2', c: 'text-amber-600 bg-amber-500/10' },
+              { t: '顧客滿意度 (CSAT)', v: '98.4%', d: '同業前端水平 95%+', i: 'Smile', c: 'text-[#6E8B75] bg-[#6E8B75]/10' },
+              { t: 'AI 機器人解決率', v: '84.2%', d: '節省約 45 小時人力', i: 'Cpu', c: 'text-rose-600 bg-rose-500/10' },
+              { t: '平均首響時間', v: '18.5 秒', d: '全天候即時秒回', i: 'Clock', c: 'text-slate-650 bg-slate-500/10' }
+            ].map((s, idx) => (
+              <div key={idx} className="glass-panel p-4 rounded-xl flex flex-col justify-between gap-2 shadow-sm bg-white">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{s.t}</span>
+                    <h3 className="text-lg font-bold text-slate-800 mt-1">{s.v}</h3>
+                  </div>
+                  <div className={`p-2 rounded-lg ${s.c}`}><Icon name={s.i} /></div>
+                </div>
+                <div className="text-[9px] font-semibold text-slate-500 pt-2 border-t border-slate-50">{s.d}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="glass-panel p-5 rounded-xl lg:col-span-2 flex flex-col gap-3 bg-white shadow-sm">
+              <span className="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5"><Icon name="TrendingUp" />近七日對話諮詢量變化趨勢</span>
+              
+              <div className="w-full h-[150px] pt-4">
+                <svg viewBox="0 0 500 150" className="w-full h-full overflow-visible">
+                  <line x1="30" y1="20" x2="470" y2="20" stroke="#F0F0F0" strokeDasharray="3 3" />
+                  <line x1="30" y1="70" x2="470" y2="70" stroke="#F0F0F0" strokeDasharray="3 3" />
+                  <line x1="30" y1="120" x2="470" y2="120" stroke="#EAEAEA" />
+                  
+                  {/* Draw simple chart path */}
+                  <path d="M 30 110 L 103 95 L 176 102 L 250 50 L 323 65 L 396 35 L 470 48" fill="none" stroke="#C5A880" strokeWidth="2.5" />
+                  <path d="M 30 110 L 103 95 L 176 102 L 250 50 L 323 65 L 396 35 L 470 48 L 470 120 L 30 120 Z" fill="rgba(197, 168, 128, 0.1)" />
+
+                  <circle cx="30" cy="110" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+                  <circle cx="103" cy="95" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+                  <circle cx="176" cy="102" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+                  <circle cx="250" cy="50" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+                  <circle cx="323" cy="65" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+                  <circle cx="396" cy="35" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+                  <circle cx="470" cy="48" r="3.5" fill="#FFFFFF" stroke="#C5A880" strokeWidth="2" />
+
+                  {['一', '二', '三', '四', '五', '六', '日'].map((day, i) => (
+                    <text key={i} x={30 + i * 73.3} y="138" textAnchor="middle" className="text-[9.5px] font-semibold fill-slate-400">週{day}</text>
+                  ))}
+                </svg>
+              </div>
+            </div>
+
+            <div className="glass-panel p-5 rounded-xl flex flex-col gap-3 bg-white shadow-sm">
+              <span className="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5"><Icon name="Compass" />熱門諮詢話題排行</span>
+              <div className="flex flex-col gap-3 pt-2">
+                {[
+                  { t: '敏感肌保養諮詢', c: '41.8%', w: 'w-[41.8%] bg-amber-500' },
+                  { t: '物流配送進度', c: '30.4%', w: 'w-[30.4%] bg-[#6E8B75]' },
+                  { t: '鑑賞期與退換貨', c: '15.6%', w: 'w-[15.6%] bg-rose-300' }
+                ].map((item, idx) => (
+                  <div key={idx} className="flex flex-col gap-1">
+                    <div className="flex justify-between items-center text-[10.5px] font-semibold text-slate-700">
+                      <span>{item.t}</span>
+                      <span className="text-[10px] font-bold text-slate-500">{item.c}</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className={`h-full rounded-full ${item.w}`}></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- Dashboard Container (Dual Screen Switcher) ---
+    const DashboardContent = () => {
+      const { activeTab, isCustomerMode, setIsCustomerMode } = useContext(AppContext);
+
+      if (isCustomerMode) {
+        return (
+          <div className="w-full min-h-screen flex flex-col items-center justify-between p-6 transition-all duration-500" style={{ background: 'radial-gradient(circle at 10% 20%, rgba(253, 240, 233, 0.5) 0%, rgba(255, 238, 238, 0.5) 90.2%)' }}>
+            <div className="w-full max-w-[680px] flex items-center justify-between bg-white/80 backdrop-blur-md px-4.5 py-3 rounded-2xl border border-white/60 shadow-sm shrink-0 mb-4 animate-fade-in-up">
+              <button onClick={() => setIsCustomerMode(false)} className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 hover:text-amber-800 transition-all">
+                <Icon name="ArrowLeft" /> <span>返回客服管理後台</span>
+              </button>
+              
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#6E8B75] animate-ping"></span>
+                <span className="text-[10px] font-bold text-[#6E8B75] tracking-widest uppercase">GlowBot 模擬顧客視角</span>
+              </div>
+            </div>
+
+            <div className="w-full flex-1 flex items-center justify-center animate-fade-in-up">
+              <ChatWindow />
+            </div>
+
+            <div className="text-[10px] text-slate-450 mt-4 font-semibold inline-flex items-center gap-1">
+              <span>POWERED BY GLOWBOT BEAUTY TECH</span>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="flex min-h-screen bg-[#F9F9FB]">
+          <Sidebar />
+          <div className="flex-1 flex flex-col h-screen overflow-hidden">
+            <Navbar />
+            <main className="flex-1 overflow-y-auto p-8 bg-gradient-to-b from-gold-50/50 to-charcoal-100/30">
+              {activeTab === 'chat' ? (
+                <div className="h-full flex rounded-2xl border border-gold-200/30 overflow-hidden shadow-sm bg-white" style={{ height: 'calc(100vh - 128px)' }}>
+                  <ChatList />
+                  <ChatWindow />
+                  <CustomerCRM />
+                </div>
+              ) : activeTab === 'faq' ? (
+                <FAQEditor />
+              ) : (
+                <AnalyticsView />
+              )}
+            </main>
+          </div>
+        </div>
+      );
+    };
+
+    // --- Main App Entry ---
+    function App() {
+      return (
+        <AppProvider>
+          <DashboardContent />
+        </AppProvider>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
